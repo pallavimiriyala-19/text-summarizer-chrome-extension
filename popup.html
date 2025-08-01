@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Text Summarizer</title>
+  <link rel="stylesheet" href="popup.css">
+  <style>
+    /* Inline styles to ensure button visibility */
+    #activate-selection {
+      display: inline-block !important;
+      background-color: #4285f4 !important;
+      color: white !important;
+      border: none !important;
+      padding: 10px 20px !important;
+      border-radius: 4px !important;
+      font-size: 16px !important;
+      font-weight: bold !important;
+      cursor: pointer !important;
+      margin: 15px 0 !important;
+      width: 100% !important;
+    }
+
+    #activate-selection:hover {
+      background-color: #3367d6 !important;
+    }
+
+    .selection-instructions {
+      margin-bottom: 15px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid #eee;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 class="extension-title">Text Summarizer</h1>
+    
+    <div class="api-key-section">
+      <label for="api-key">Google API Key:</label>
+      <div class="input-group">
+        <input type="password" id="api-key" placeholder="Enter your API key">
+        <button id="save-api-key">Save</button>
+      </div>
+      <div class="api-key-info">
+        <p class="info-text">Get a Gemini API key from <a href="https://makersuite.google.com/app/apikey" target="_blank">Google AI Studio</a>. API keys should start with "AI".</p>
+      </div>
+    </div>
+
+    <div class="selection-instructions" id="selection-instructions">
+      <p>Click the button below and then select text on the page to summarize</p>
+      <button id="activate-selection">Select Text to Summarize</button>
+      <div id="selection-loading" class="loading-spinner" style="display: none;">
+        <div class="spinner"></div>
+        <p>Waiting for text selection...</p>
+      </div>
+    </div>
+
+    <div class="controls-section" id="controls-section" style="display: none;">
+      <div class="slider-control">
+        <label for="length-slider">Summary Length:</label>
+        <div class="slider-right">
+          <input type="range" id="length-slider" min="15" max="500" step="5" value="100">
+          <span id="length-value">100</span> words
+        </div>
+      </div>
+      <div class="slider-control">
+        <label for="temperature-slider">Temperature:</label>
+        <div class="slider-right">
+          <input type="range" id="temperature-slider" min="0" max="1" step="0.1" value="0.2">
+          <span id="temperature-value">0.2</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="content-section" id="content-section" style="display: none;">
+      <div class="summary-box">
+        <h3>Summary</h3>
+        <div id="summary-content"></div>
+        <div class="summary-actions">
+          <button id="regenerate-summary" title="Regenerate summary">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+            </svg>
+          </button>
+          <button id="copy-summary" title="Copy to clipboard">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="chat-box">
+        <div class="chat-header">
+          <h3>Ask follow-up questions</h3>
+          <button id="clear-chat" class="clear-chat-btn" title="Clear conversation">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6h18"></path>
+              <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+              <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+            </svg>
+            Clear
+          </button>
+        </div>
+        <div id="chat-messages">
+          <!-- Messages will appear here -->
+        </div>
+        <div class="chat-input-box">
+          <input type="text" id="question-input" placeholder="Ask a question...">
+          <button id="submit-question">Send</button>
+        </div>
+      </div>
+    </div>
+    
+    <div class="debug-section">
+      <details>
+        <summary>Troubleshooting</summary>
+        <div class="debug-content">
+          <p><strong>Getting a 404 error?</strong></p>
+          <ul>
+            <li>Your API key <strong>MUST</strong> be from <a href="https://makersuite.google.com/app/apikey" target="_blank">Google AI Studio</a></li>
+            <li>Valid Gemini API keys always start with "AI" followed by alphanumeric characters</li>
+            <li>Regular Google Cloud or other API keys will NOT work with Gemini</li>
+            <li>Check that you've activated the Gemini API for your account</li>
+            <li>Try using a smaller text selection if your text is very large</li>
+          </ul>
+          
+          <p><strong>No Select Text button or errors about chrome:// URLs?</strong></p>
+          <ul>
+            <li>This extension cannot run on protected browser pages (chrome://, about:, etc.)</li>
+            <li>Navigate to a regular website like google.com, wikipedia.org, etc.</li>
+            <li>Browser extensions are restricted from running on system pages for security</li>
+          </ul>
+          
+          <button id="test-api-connection">Test API Connection</button>
+          <div id="api-test-result"></div>
+          <div id="debug-info" class="error" style="display: none; margin-top: 10px;"></div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html> 
